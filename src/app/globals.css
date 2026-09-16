@@ -15,6 +15,7 @@
   --color-ink: var(--ink);
   --font-sans: var(--font-sans);
   --font-display: var(--font-display);
+  --font-mono: var(--font-mono);
 }
 
 body {

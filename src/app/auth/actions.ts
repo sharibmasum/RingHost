@@ -15,7 +15,7 @@ export async function signInWithPassword(_prevState: unknown, formData: FormData
     return { error: error.message };
   }
 
-  redirect("/");
+  redirect("/dashboard");
 }
 
 export async function signUpWithPassword(_prevState: unknown, formData: FormData) {
@@ -24,7 +24,7 @@ export async function signUpWithPassword(_prevState: unknown, formData: FormData
   const origin = (await headers()).get("origin");
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signUp({
+  const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: { emailRedirectTo: `${origin}/auth/callback` },
@@ -32,6 +32,12 @@ export async function signUpWithPassword(_prevState: unknown, formData: FormData
 
   if (error) {
     return { error: error.message };
+  }
+
+  // Email confirmation may be disabled for this project, in which case
+  // signUp already returns an active session — skip straight to the dashboard.
+  if (data.session) {
+    redirect("/dashboard");
   }
 
   return { message: "Check your email to confirm your account." };
