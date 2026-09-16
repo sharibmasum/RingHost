@@ -42,17 +42,47 @@ const Icons = {
 
 type Screen = "overview" | "reservations" | "calls" | "guests" | "integrations" | "ai-config";
 
+// ── Design tokens ───────────────────────────────────────────────────────────────
+// White at varying opacity reads far better than flat dark greys on a near-black
+// background, so all text tone comes from this scale instead of hex greys.
+
+const TEXT = {
+  primary: "#f6f6f8",
+  secondary: "rgba(246,246,248,0.72)",
+  tertiary: "rgba(246,246,248,0.52)",
+  faint: "rgba(246,246,248,0.36)",
+};
+
+const ACCENTS: Record<Screen, string> = {
+  overview: "#22c55e",
+  reservations: "#3b82f6",
+  calls: "#a855f7",
+  guests: "#f59e0b",
+  integrations: "#06b6d4",
+  "ai-config": "#6366f1",
+};
+
+function hexToRgba(hex: string, alpha: number) {
+  const h = hex.replace("#", "");
+  const r = parseInt(h.substring(0, 2), 16);
+  const g = parseInt(h.substring(2, 4), 16);
+  const b = parseInt(h.substring(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
 // ── Sub-components ─────────────────────────────────────────────────────────────
 
 function Dot({ color }: { color: string }) {
   const colors: Record<string, string> = {
     green: "#22c55e", blue: "#3b82f6", purple: "#a855f7",
-    orange: "#f97316", red: "#ef4444", yellow: "#eab308", gray: "#555555",
+    orange: "#f97316", red: "#ef4444", yellow: "#eab308", gray: TEXT.tertiary,
   };
+  const resolved = colors[color] || color;
   return (
     <span style={{
       display: "inline-block", width: 7, height: 7,
-      borderRadius: "50%", background: colors[color] || color,
+      borderRadius: "50%", background: resolved,
+      boxShadow: `0 0 6px ${resolved}99`,
       flexShrink: 0,
     }} />
   );
@@ -60,24 +90,24 @@ function Dot({ color }: { color: string }) {
 
 function StatusPill({ status }: { status: string }) {
   const map: Record<string, { label: string; color: string; bg: string }> = {
-    confirmed: { label: "Confirmed", color: "#22c55e", bg: "rgba(34,197,94,0.1)" },
-    seated: { label: "Seated", color: "#3b82f6", bg: "rgba(59,130,246,0.1)" },
-    "no-show": { label: "No-show", color: "#ef4444", bg: "rgba(239,68,68,0.1)" },
-    cancelled: { label: "Cancelled", color: "#555555", bg: "rgba(85,85,85,0.1)" },
-    "reservation-made": { label: "Reservation", color: "#22c55e", bg: "rgba(34,197,94,0.1)" },
-    inquiry: { label: "Inquiry", color: "#3b82f6", bg: "rgba(59,130,246,0.1)" },
-    cancellation: { label: "Cancelled", color: "#f97316", bg: "rgba(249,115,22,0.1)" },
-    "no-answer": { label: "No Answer", color: "#555555", bg: "rgba(85,85,85,0.1)" },
-    connected: { label: "Connected", color: "#22c55e", bg: "rgba(34,197,94,0.1)" },
-    disconnected: { label: "Disconnected", color: "#555555", bg: "rgba(85,85,85,0.1)" },
-    error: { label: "Error", color: "#ef4444", bg: "rgba(239,68,68,0.1)" },
+    confirmed: { label: "Confirmed", color: "#22c55e", bg: "rgba(34,197,94,0.12)" },
+    seated: { label: "Seated", color: "#3b82f6", bg: "rgba(59,130,246,0.12)" },
+    "no-show": { label: "No-show", color: "#ef4444", bg: "rgba(239,68,68,0.12)" },
+    cancelled: { label: "Cancelled", color: TEXT.tertiary, bg: "rgba(246,246,248,0.08)" },
+    "reservation-made": { label: "Reservation", color: "#22c55e", bg: "rgba(34,197,94,0.12)" },
+    inquiry: { label: "Inquiry", color: "#3b82f6", bg: "rgba(59,130,246,0.12)" },
+    cancellation: { label: "Cancelled", color: "#f97316", bg: "rgba(249,115,22,0.12)" },
+    "no-answer": { label: "No Answer", color: TEXT.tertiary, bg: "rgba(246,246,248,0.08)" },
+    connected: { label: "Connected", color: "#22c55e", bg: "rgba(34,197,94,0.12)" },
+    disconnected: { label: "Disconnected", color: TEXT.tertiary, bg: "rgba(246,246,248,0.08)" },
+    error: { label: "Error", color: "#ef4444", bg: "rgba(239,68,68,0.12)" },
   };
-  const s = map[status] || { label: status, color: "#888", bg: "rgba(136,136,136,0.1)" };
+  const s = map[status] || { label: status, color: TEXT.secondary, bg: "rgba(246,246,248,0.08)" };
   return (
     <span style={{
-      fontSize: 11, fontWeight: 500, letterSpacing: "0.02em",
+      fontSize: 11, fontWeight: 600, letterSpacing: "0.02em",
       color: s.color, background: s.bg,
-      border: `1px solid ${s.color}22`,
+      border: `1px solid ${s.color}33`,
       borderRadius: 4, padding: "2px 7px",
       fontFamily: "inherit",
     }}>
@@ -94,18 +124,18 @@ function SourceDot({ source }: { source: ReservationData["source"] }) {
   };
   const s = map[source];
   return (
-    <span style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 11, color: "#888" }}>
+    <span style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 11, color: TEXT.secondary }}>
       <Dot color={s.color} />
       <span>{s.label}</span>
     </span>
   );
 }
 
-function GradientBar({ value, max, segments }: { value: number; max: number; segments?: BarSegment[] }) {
+function GradientBar({ value, max, segments, height = 5 }: { value: number; max: number; segments?: BarSegment[]; height?: number }) {
   const fill = max > 0 ? Math.min((value / max) * 100, 100) : 0;
   const hasSegments = segments && segments.some((s) => s.pct > 0);
   return (
-    <div style={{ width: "100%", height: 3, background: "#1e1e1e", borderRadius: 2, overflow: "hidden" }}>
+    <div style={{ width: "100%", height, background: "rgba(255,255,255,0.06)", borderRadius: 3, overflow: "hidden" }}>
       {hasSegments ? (
         <div style={{ display: "flex", height: "100%", width: `${fill}%` }}>
           {segments!.map((seg, i) => (
@@ -113,7 +143,7 @@ function GradientBar({ value, max, segments }: { value: number; max: number; seg
           ))}
         </div>
       ) : (
-        <div style={{ width: `${fill}%`, height: "100%", background: "linear-gradient(90deg, #22c55e, #3b82f6)", borderRadius: 2 }} />
+        <div style={{ width: `${fill}%`, height: "100%", background: "linear-gradient(90deg, #22c55e, #3b82f6)", borderRadius: 3 }} />
       )}
     </div>
   );
@@ -121,23 +151,26 @@ function GradientBar({ value, max, segments }: { value: number; max: number; seg
 
 // ── Metric Card ────────────────────────────────────────────────────────────────
 
-function MetricCard({ label, value, sub, trend, bar }: {
+function MetricCard({ label, value, sub, trend, bar, accent }: {
   label: string; value: string; sub: string; trend: MetricTrend;
   bar: { value: number; max: number; segments?: BarSegment[] };
+  accent: string;
 }) {
   return (
     <div style={{
-      background: "#111111", border: "1px solid #1e1e1e", borderRadius: 8,
-      padding: "16px 18px 14px", display: "flex", flexDirection: "column", gap: 10, flex: 1, minWidth: 0,
+      position: "relative", background: "#111318", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 10,
+      padding: "18px 18px 14px", display: "flex", flexDirection: "column", gap: 10, flex: 1, minWidth: 0,
+      overflow: "hidden",
     }}>
-      <div style={{ fontSize: 11, fontWeight: 500, color: "#555", textTransform: "uppercase", letterSpacing: "0.08em" }}>{label}</div>
+      <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 3, background: accent }} />
+      <div style={{ fontSize: 11, fontWeight: 600, color: accent, textTransform: "uppercase", letterSpacing: "0.08em" }}>{label}</div>
       <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 8 }}>
         <div>
-          <div style={{ fontSize: 28, fontWeight: 600, color: "#e8e8e8", lineHeight: 1, letterSpacing: "-0.02em" }}>{value}</div>
-          <div style={{ fontSize: 12, color: "#555", marginTop: 4 }}>{sub}</div>
+          <div style={{ fontSize: 28, fontWeight: 700, color: TEXT.primary, lineHeight: 1, letterSpacing: "-0.02em" }}>{value}</div>
+          <div style={{ fontSize: 12, color: TEXT.tertiary, marginTop: 4 }}>{sub}</div>
         </div>
         <div style={{
-          display: "flex", alignItems: "center", gap: 4, fontSize: 12, fontWeight: 500,
+          display: "flex", alignItems: "center", gap: 4, fontSize: 12, fontWeight: 600,
           color: trend.up ? "#22c55e" : "#ef4444",
         }}>
           <Icon d={trend.up ? Icons.trendUp : Icons.trendDown} size={13} />
@@ -151,31 +184,31 @@ function MetricCard({ label, value, sub, trend, bar }: {
 
 // ── Sidebar ────────────────────────────────────────────────────────────────────
 
-const navGroups = [
+const navGroups: { label: string; items: { id: Screen; label: string; icon: string }[] }[] = [
   {
     label: "OVERVIEW",
     items: [
-      { id: "overview" as Screen, label: "Dashboard", icon: Icons.home },
+      { id: "overview", label: "Dashboard", icon: Icons.home },
     ],
   },
   {
     label: "OPERATIONS",
     items: [
-      { id: "reservations" as Screen, label: "Reservations", icon: Icons.calendar },
-      { id: "calls" as Screen, label: "Calls", icon: Icons.phone },
-      { id: "guests" as Screen, label: "Guests", icon: Icons.users },
+      { id: "reservations", label: "Reservations", icon: Icons.calendar },
+      { id: "calls", label: "Calls", icon: Icons.phone },
+      { id: "guests", label: "Guests", icon: Icons.users },
     ],
   },
   {
     label: "INTEGRATIONS",
     items: [
-      { id: "integrations" as Screen, label: "Integrations", icon: Icons.plug },
+      { id: "integrations", label: "Integrations", icon: Icons.plug },
     ],
   },
   {
     label: "MANAGE",
     items: [
-      { id: "ai-config" as Screen, label: "AI Configuration", icon: Icons.mic },
+      { id: "ai-config", label: "AI Configuration", icon: Icons.mic },
     ],
   },
 ];
@@ -206,22 +239,24 @@ function Sidebar({
 }) {
   return (
     <aside style={{
-      width: 216, flexShrink: 0, background: "#0d0d0d",
-      borderRight: "1px solid #1a1a1a",
+      width: 224, flexShrink: 0, background: "#0d0e13",
+      borderRight: "1px solid rgba(255,255,255,0.08)",
       display: "flex", flexDirection: "column",
       padding: "0 0 16px", height: "100vh", position: "sticky", top: 0,
     }}>
       {/* Logo area */}
-      <div style={{ padding: "20px 16px 16px", borderBottom: "1px solid #1a1a1a", marginBottom: 8 }}>
+      <div style={{ padding: "20px 16px 16px", borderBottom: "1px solid rgba(255,255,255,0.08)", marginBottom: 8 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <div style={{
-            width: 28, height: 28, borderRadius: 6, background: "#1a1a1a",
-            border: "1px solid #2a2a2a", display: "flex", alignItems: "center", justifyContent: "center",
-            fontSize: 13, fontWeight: 700, color: "#e8e8e8", letterSpacing: "-0.03em",
+            width: 30, height: 30, borderRadius: 8,
+            background: "linear-gradient(135deg, #22c55e, #3b82f6 55%, #a855f7)",
+            display: "flex", alignItems: "center", justifyContent: "center",
+            fontSize: 13, fontWeight: 700, color: "#06070a", letterSpacing: "-0.03em",
+            boxShadow: "0 0 0 1px rgba(255,255,255,0.12)",
           }}>{restaurantName.slice(0, 1).toUpperCase() || "R"}</div>
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 13, fontWeight: 600, color: "#e8e8e8", letterSpacing: "-0.01em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{restaurantName}</div>
-            {cityState && <div style={{ fontSize: 11, color: "#3a3a3a" }}>{cityState}</div>}
+            <div style={{ fontSize: 13, fontWeight: 600, color: TEXT.primary, letterSpacing: "-0.01em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{restaurantName}</div>
+            {cityState && <div style={{ fontSize: 11, color: TEXT.faint }}>{cityState}</div>}
           </div>
         </div>
       </div>
@@ -231,34 +266,37 @@ function Sidebar({
         {navGroups.map((group) => (
           <div key={group.label} style={{ marginBottom: 20 }}>
             <div style={{
-              fontSize: 10, fontWeight: 600, color: "#333", letterSpacing: "0.1em",
+              fontSize: 10, fontWeight: 700, color: "rgba(246,246,248,0.3)", letterSpacing: "0.1em",
               padding: "4px 8px 6px", textTransform: "uppercase",
             }}>
               {group.label}
             </div>
             {group.items.map((item) => {
               const isActive = active === item.id;
+              const accent = ACCENTS[item.id];
               return (
                 <button
                   key={item.id}
                   onClick={() => onNav(item.id)}
                   style={{
                     width: "100%", display: "flex", alignItems: "center", gap: 9,
-                    padding: "7px 8px", borderRadius: 6, border: "none", cursor: "pointer",
-                    background: isActive ? "#1c1c1c" : "transparent",
-                    color: isActive ? "#e8e8e8" : "#666",
-                    fontSize: 13, fontWeight: isActive ? 500 : 400,
-                    textAlign: "left", transition: "all 0.1s",
+                    padding: "7px 10px", borderRadius: 7, cursor: "pointer",
+                    background: isActive ? hexToRgba(accent, 0.14) : "transparent",
+                    border: `1px solid ${isActive ? hexToRgba(accent, 0.35) : "transparent"}`,
+                    borderLeft: isActive ? `3px solid ${accent}` : "3px solid transparent",
+                    color: isActive ? TEXT.primary : TEXT.tertiary,
+                    fontSize: 13, fontWeight: isActive ? 600 : 400,
+                    textAlign: "left", transition: "all 0.12s",
                   }}
-                  onMouseEnter={(e) => { if (!isActive) (e.currentTarget as HTMLElement).style.background = "#141414"; (e.currentTarget as HTMLElement).style.color = "#aaa"; }}
-                  onMouseLeave={(e) => { if (!isActive) { (e.currentTarget as HTMLElement).style.background = "transparent"; (e.currentTarget as HTMLElement).style.color = "#666"; } }}
+                  onMouseEnter={(e) => { if (!isActive) { (e.currentTarget as HTMLElement).style.background = "rgba(255,255,255,0.05)"; (e.currentTarget as HTMLElement).style.color = TEXT.secondary; } }}
+                  onMouseLeave={(e) => { if (!isActive) { (e.currentTarget as HTMLElement).style.background = "transparent"; (e.currentTarget as HTMLElement).style.color = TEXT.tertiary; } }}
                 >
-                  <span style={{ opacity: isActive ? 1 : 0.7 }}>
+                  <span style={{ color: isActive ? accent : "inherit", display: "flex" }}>
                     <Icon d={item.icon} size={14} />
                   </span>
                   {item.label}
                   {isActive && (
-                    <div style={{ marginLeft: "auto", width: 4, height: 4, borderRadius: "50%", background: "#3b82f6" }} />
+                    <div style={{ marginLeft: "auto", width: 5, height: 5, borderRadius: "50%", background: accent, boxShadow: `0 0 6px ${accent}` }} />
                   )}
                 </button>
               );
@@ -268,24 +306,29 @@ function Sidebar({
       </div>
 
       {/* Bottom status */}
-      <div style={{ padding: "12px 16px", borderTop: "1px solid #1a1a1a" }}>
+      <div style={{ padding: "12px 16px", borderTop: "1px solid rgba(255,255,255,0.08)" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <div style={{ width: 28, height: 28, borderRadius: "50%", background: "#1e1e1e", border: "1px solid #2a2a2a", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 600, color: "#888", flexShrink: 0 }}>
+          <div style={{
+            width: 28, height: 28, borderRadius: "50%",
+            background: "linear-gradient(135deg, #3b82f6, #a855f7)",
+            display: "flex", alignItems: "center", justifyContent: "center",
+            fontSize: 11, fontWeight: 700, color: "#06070a", flexShrink: 0,
+          }}>
             {initialsFromEmail(userEmail)}
           </div>
           <div style={{ minWidth: 0, flex: 1 }}>
-            <div style={{ fontSize: 12, fontWeight: 500, color: "#ccc", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{userEmail}</div>
-            <div style={{ fontSize: 11, color: "#444" }}>Owner</div>
+            <div style={{ fontSize: 12, fontWeight: 500, color: TEXT.secondary, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{userEmail}</div>
+            <div style={{ fontSize: 11, color: TEXT.faint }}>Owner</div>
           </div>
           <button
             onClick={onSignOut}
             title="Sign out"
             style={{
               background: "none", border: "none", cursor: "pointer",
-              color: "#444", padding: 4, display: "flex", alignItems: "center", flexShrink: 0,
+              color: TEXT.faint, padding: 4, display: "flex", alignItems: "center", flexShrink: 0,
             }}
-            onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.color = "#aaa"; }}
-            onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.color = "#444"; }}
+            onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.color = "#ef4444"; }}
+            onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.color = TEXT.faint; }}
           >
             <Icon d={Icons.logout} size={14} />
           </button>
@@ -297,22 +340,23 @@ function Sidebar({
 
 // ── Top Bar ────────────────────────────────────────────────────────────────────
 
-function TopBar({ screenLabel }: { screenLabel: string }) {
+function TopBar({ screenLabel, accent }: { screenLabel: string; accent: string }) {
   return (
     <div style={{
-      height: 52, borderBottom: "1px solid #1a1a1a",
+      height: 52, borderBottom: "1px solid rgba(255,255,255,0.08)",
       display: "flex", alignItems: "center", justifyContent: "space-between",
       padding: "0 24px", background: "#0a0a0a", flexShrink: 0,
       position: "sticky", top: 0, zIndex: 10,
     }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <span style={{ fontSize: 13, fontWeight: 500, color: "#e8e8e8", letterSpacing: "-0.01em" }}>{screenLabel}</span>
+        <span style={{ width: 6, height: 6, borderRadius: "50%", background: accent, boxShadow: `0 0 6px ${accent}` }} />
+        <span style={{ fontSize: 13, fontWeight: 600, color: TEXT.primary, letterSpacing: "-0.01em" }}>{screenLabel}</span>
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
         {/* Live pill */}
         <div style={{
           display: "flex", alignItems: "center", gap: 6,
-          background: "rgba(34,197,94,0.08)", border: "1px solid rgba(34,197,94,0.2)",
+          background: "rgba(34,197,94,0.1)", border: "1px solid rgba(34,197,94,0.3)",
           borderRadius: 20, padding: "4px 10px",
         }}>
           <div style={{
@@ -320,18 +364,18 @@ function TopBar({ screenLabel }: { screenLabel: string }) {
             boxShadow: "0 0 6px rgba(34,197,94,0.8)",
             animation: "pulse 2s infinite",
           }} />
-          <span style={{ fontSize: 12, fontWeight: 500, color: "#22c55e" }}>Live</span>
+          <span style={{ fontSize: 12, fontWeight: 600, color: "#22c55e" }}>Live</span>
         </div>
-        <div style={{ width: 1, height: 18, background: "#1e1e1e" }} />
+        <div style={{ width: 1, height: 18, background: "rgba(255,255,255,0.1)" }} />
         <button style={{
           background: "none", border: "none", cursor: "pointer",
-          color: "#555", padding: 4, display: "flex", alignItems: "center",
+          color: TEXT.tertiary, padding: 4, display: "flex", alignItems: "center",
         }}>
           <Icon d={Icons.bell} size={16} />
         </button>
         <button style={{
           background: "none", border: "none", cursor: "pointer",
-          color: "#555", padding: 4, display: "flex", alignItems: "center",
+          color: TEXT.tertiary, padding: 4, display: "flex", alignItems: "center",
         }}>
           <Icon d={Icons.settings} size={16} />
         </button>
@@ -342,7 +386,7 @@ function TopBar({ screenLabel }: { screenLabel: string }) {
 
 function EmptyRow({ message }: { message: string }) {
   return (
-    <div style={{ padding: "32px 14px", textAlign: "center", fontSize: 12, color: "#444" }}>{message}</div>
+    <div style={{ padding: "32px 14px", textAlign: "center", fontSize: 12, color: TEXT.faint }}>{message}</div>
   );
 }
 
@@ -360,6 +404,7 @@ function OverviewScreen({ data }: { data: DashboardData }) {
           sub={`of ${metrics.seatCapacity} capacity`}
           trend={metrics.coversTrend}
           bar={{ value: metrics.coversTonight, max: metrics.seatCapacity, segments: metrics.coversSegments }}
+          accent="#22c55e"
         />
         <MetricCard
           label="Reservations Today"
@@ -367,6 +412,7 @@ function OverviewScreen({ data }: { data: DashboardData }) {
           sub={`${metrics.confirmedToday} confirmed · ${metrics.seatedToday} seated`}
           trend={metrics.reservationsTrend}
           bar={{ value: metrics.reservationsToday, max: Math.max(metrics.reservationsToday, 20), segments: metrics.reservationsSegments }}
+          accent="#3b82f6"
         />
         <MetricCard
           label="No-Shows This Week"
@@ -374,55 +420,57 @@ function OverviewScreen({ data }: { data: DashboardData }) {
           sub={`${metrics.noShowRate.toFixed(1)}% of bookings`}
           trend={metrics.noShowsTrend}
           bar={{ value: metrics.noShowsThisWeek, max: 15, segments: [{ pct: 100, color: "#ef4444" }] }}
+          accent="#ef4444"
         />
         <MetricCard
           label="Avg. Response Time"
           value={`${metrics.avgResponseSeconds.toFixed(1)}s`}
           sub="AI phone latency"
           trend={metrics.responseTrend}
-          bar={{ value: metrics.avgResponseSeconds, max: 5, segments: [{ pct: 60, color: "#22c55e" }, { pct: 40, color: "#3b82f6" }] }}
+          bar={{ value: metrics.avgResponseSeconds, max: 5, segments: [{ pct: 60, color: "#a855f7" }, { pct: 40, color: "#3b82f6" }] }}
+          accent="#a855f7"
         />
       </div>
 
       {/* Live reservations list */}
       <div>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
-          <div style={{ fontSize: 13, fontWeight: 500, color: "#e8e8e8", letterSpacing: "-0.01em" }}>
+          <div style={{ fontSize: 13, fontWeight: 600, color: TEXT.primary, letterSpacing: "-0.01em" }}>
             Tonight&apos;s Reservations
-            <span style={{ marginLeft: 8, fontSize: 11, color: "#444", fontFamily: "var(--font-mono)", background: "#161616", border: "1px solid #1e1e1e", borderRadius: 4, padding: "1px 6px" }}>
+            <span style={{ marginLeft: 8, fontSize: 11, color: TEXT.secondary, fontFamily: "var(--font-mono)", background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 4, padding: "1px 6px" }}>
               {reservations.length}
             </span>
           </div>
-          <div style={{ display: "flex", gap: 6 }}>
-            <span style={{ fontSize: 11, color: "#555", display: "flex", alignItems: "center", gap: 4 }}><Dot color="purple" /> Phone AI</span>
-            <span style={{ fontSize: 11, color: "#555", display: "flex", alignItems: "center", gap: 4 }}><Dot color="blue" /> Web Widget</span>
-            <span style={{ fontSize: 11, color: "#555", display: "flex", alignItems: "center", gap: 4 }}><Dot color="orange" /> Walk-in</span>
+          <div style={{ display: "flex", gap: 10 }}>
+            <span style={{ fontSize: 11, color: TEXT.tertiary, display: "flex", alignItems: "center", gap: 4 }}><Dot color="purple" /> Phone AI</span>
+            <span style={{ fontSize: 11, color: TEXT.tertiary, display: "flex", alignItems: "center", gap: 4 }}><Dot color="blue" /> Web Widget</span>
+            <span style={{ fontSize: 11, color: TEXT.tertiary, display: "flex", alignItems: "center", gap: 4 }}><Dot color="orange" /> Walk-in</span>
           </div>
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
           {reservations.length === 0 && <EmptyRow message="No reservations booked for tonight yet." />}
           {reservations.map((res) => (
             <div key={res.id} style={{
               display: "flex", alignItems: "center",
-              background: "#111", border: "1px solid #1a1a1a", borderRadius: 7,
+              background: "#111318", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 8,
               padding: "10px 14px", gap: 16, cursor: "pointer",
-              transition: "border-color 0.1s, background 0.1s",
+              transition: "border-color 0.12s, background 0.12s",
             }}
-              onMouseEnter={(e) => { e.currentTarget.style.background = "#141414"; e.currentTarget.style.borderColor = "#222"; }}
-              onMouseLeave={(e) => { e.currentTarget.style.background = "#111"; e.currentTarget.style.borderColor = "#1a1a1a"; }}
+              onMouseEnter={(e) => { e.currentTarget.style.background = "#161822"; e.currentTarget.style.borderColor = "rgba(255,255,255,0.16)"; }}
+              onMouseLeave={(e) => { e.currentTarget.style.background = "#111318"; e.currentTarget.style.borderColor = "rgba(255,255,255,0.08)"; }}
             >
               <SourceDot source={res.source} />
-              <span style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: "#888", width: 36, flexShrink: 0 }}>{res.time}</span>
-              <span style={{ fontSize: 13, fontWeight: 500, color: "#e8e8e8", width: 160, flexShrink: 0 }}>{res.name}</span>
-              <span style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#555", flex: 1 }}>{res.phone}</span>
-              <span style={{ fontSize: 12, color: "#666", width: 60, flexShrink: 0 }}>{res.party}p</span>
+              <span style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: TEXT.secondary, width: 36, flexShrink: 0 }}>{res.time}</span>
+              <span style={{ fontSize: 13, fontWeight: 600, color: TEXT.primary, width: 160, flexShrink: 0 }}>{res.name}</span>
+              <span style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: TEXT.tertiary, flex: 1 }}>{res.phone}</span>
+              <span style={{ fontSize: 12, color: TEXT.secondary, width: 60, flexShrink: 0 }}>{res.party}p</span>
               {res.notes && (
-                <span style={{ fontSize: 11, color: "#555", fontStyle: "italic", flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{res.notes}</span>
+                <span style={{ fontSize: 11, color: "#f59e0b", fontStyle: "italic", flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{res.notes}</span>
               )}
               {!res.notes && <span style={{ flex: 1 }} />}
               <StatusPill status={res.status} />
-              <span style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "#333", width: 70, flexShrink: 0, textAlign: "right" }}>{res.id.slice(0, 8)}</span>
+              <span style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: TEXT.faint, width: 70, flexShrink: 0, textAlign: "right" }}>{res.id.slice(0, 8)}</span>
             </div>
           ))}
         </div>
@@ -438,79 +486,92 @@ function CallsScreen({ calls }: { calls: CallData[] }) {
   const [activeTab, setActiveTab] = useState<"overview" | "transcript" | "analysis">("transcript");
 
   const tabs = ["overview", "transcript", "analysis"] as const;
+  const accent = ACCENTS.calls;
 
   if (!selectedCall) {
     return <EmptyRow message="No calls logged today yet." />;
   }
 
+  const outcomeColor: Record<string, string> = {
+    "reservation-made": "#22c55e",
+    inquiry: "#3b82f6",
+    cancellation: "#f97316",
+    "no-answer": TEXT.faint,
+  };
+
   return (
     <div style={{ display: "flex", height: "100%", overflow: "hidden" }}>
       {/* Call list */}
-      <div style={{ width: 300, flexShrink: 0, borderRight: "1px solid #1a1a1a", overflowY: "auto", padding: "16px 0" }}>
-        <div style={{ padding: "0 16px 12px", fontSize: 11, fontWeight: 600, color: "#444", letterSpacing: "0.08em", textTransform: "uppercase" }}>
+      <div style={{ width: 300, flexShrink: 0, borderRight: "1px solid rgba(255,255,255,0.08)", overflowY: "auto", padding: "16px 0" }}>
+        <div style={{ padding: "0 16px 12px", fontSize: 11, fontWeight: 700, color: TEXT.faint, letterSpacing: "0.08em", textTransform: "uppercase" }}>
           Today — {calls.length} calls
         </div>
-        {calls.map((call) => (
-          <div key={call.id}
-            onClick={() => setSelectedCall(call)}
-            style={{
-              padding: "10px 16px", cursor: "pointer",
-              background: selectedCall.id === call.id ? "#141414" : "transparent",
-              borderLeft: `2px solid ${selectedCall.id === call.id ? "#3b82f6" : "transparent"}`,
-              transition: "all 0.1s",
-            }}
-            onMouseEnter={(e) => { if (selectedCall.id !== call.id) e.currentTarget.style.background = "#111"; }}
-            onMouseLeave={(e) => { if (selectedCall.id !== call.id) e.currentTarget.style.background = "transparent"; }}
-          >
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 4 }}>
-              <span style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#888" }}>{call.time}</span>
-              <StatusPill status={call.outcome} />
+        {calls.map((call) => {
+          const isSelected = selectedCall.id === call.id;
+          const oc = outcomeColor[call.outcome] ?? accent;
+          return (
+            <div key={call.id}
+              onClick={() => setSelectedCall(call)}
+              style={{
+                padding: "10px 16px", cursor: "pointer",
+                background: isSelected ? hexToRgba(accent, 0.12) : "transparent",
+                borderLeft: `3px solid ${isSelected ? oc : "transparent"}`,
+                transition: "all 0.12s",
+              }}
+              onMouseEnter={(e) => { if (!isSelected) e.currentTarget.style.background = "rgba(255,255,255,0.05)"; }}
+              onMouseLeave={(e) => { if (!isSelected) e.currentTarget.style.background = "transparent"; }}
+            >
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 4 }}>
+                <span style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: TEXT.secondary }}>{call.time}</span>
+                <StatusPill status={call.outcome} />
+              </div>
+              <div style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: TEXT.primary, marginBottom: 3 }}>{call.phone}</div>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 11, color: TEXT.faint }}>
+                <span>{call.duration}</span>
+                <span>·</span>
+                <span>{call.confidence > 0 ? `${call.confidence}% conf.` : "—"}</span>
+                <span>·</span>
+                <span style={{ fontFamily: "var(--font-mono)" }}>${call.cost.toFixed(2)}</span>
+              </div>
             </div>
-            <div style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: "#ccc", marginBottom: 3 }}>{call.phone}</div>
-            <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 11, color: "#444" }}>
-              <span>{call.duration}</span>
-              <span>·</span>
-              <span>{call.confidence > 0 ? `${call.confidence}% conf.` : "—"}</span>
-              <span>·</span>
-              <span style={{ fontFamily: "var(--font-mono)" }}>${call.cost.toFixed(2)}</span>
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Call detail */}
       <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
         {/* Header */}
-        <div style={{ padding: "16px 24px", borderBottom: "1px solid #1a1a1a", flexShrink: 0 }}>
+        <div style={{ padding: "16px 24px", borderBottom: "1px solid rgba(255,255,255,0.08)", flexShrink: 0 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
-            <span style={{ fontFamily: "var(--font-mono)", fontSize: 13, color: "#e8e8e8" }}>{selectedCall.phone}</span>
+            <span style={{ fontFamily: "var(--font-mono)", fontSize: 13, color: TEXT.primary, fontWeight: 600 }}>{selectedCall.phone}</span>
             <StatusPill status={selectedCall.outcome} />
-            <span style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "#444", marginLeft: "auto" }}>{selectedCall.id.slice(0, 8)}</span>
+            <span style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: TEXT.faint, marginLeft: "auto" }}>{selectedCall.id.slice(0, 8)}</span>
           </div>
 
           {/* Metric row */}
           <div style={{ display: "flex", gap: 16, marginBottom: 12 }}>
             {[
-              { label: "Duration", value: selectedCall.duration, mono: true },
-              { label: "AI Confidence", value: `${selectedCall.confidence}%`, mono: true },
-              { label: "Call Cost", value: `$${selectedCall.cost.toFixed(2)}`, mono: true },
+              { label: "Duration", value: selectedCall.duration, color: "#3b82f6" },
+              { label: "AI Confidence", value: `${selectedCall.confidence}%`, color: "#22c55e" },
+              { label: "Call Cost", value: `$${selectedCall.cost.toFixed(2)}`, color: "#f59e0b" },
             ].map((m) => (
-              <div key={m.label} style={{ flex: 1, background: "#111", border: "1px solid #1a1a1a", borderRadius: 6, padding: "8px 12px" }}>
-                <div style={{ fontSize: 10, color: "#444", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 4 }}>{m.label}</div>
-                <div style={{ fontSize: 16, fontWeight: 600, color: "#e8e8e8", fontFamily: m.mono ? "var(--font-mono)" : "inherit" }}>{m.value}</div>
+              <div key={m.label} style={{ position: "relative", overflow: "hidden", flex: 1, background: "#111318", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 7, padding: "8px 12px" }}>
+                <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 2, background: m.color }} />
+                <div style={{ fontSize: 10, color: m.color, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 4 }}>{m.label}</div>
+                <div style={{ fontSize: 16, fontWeight: 700, color: TEXT.primary, fontFamily: "var(--font-mono)" }}>{m.value}</div>
               </div>
             ))}
           </div>
         </div>
 
         {/* Tabs */}
-        <div style={{ display: "flex", gap: 2, padding: "0 24px", borderBottom: "1px solid #1a1a1a", flexShrink: 0 }}>
+        <div style={{ display: "flex", gap: 2, padding: "0 24px", borderBottom: "1px solid rgba(255,255,255,0.08)", flexShrink: 0 }}>
           {tabs.map((tab) => (
             <button key={tab} onClick={() => setActiveTab(tab)} style={{
               background: "none", border: "none", cursor: "pointer",
-              padding: "10px 14px", fontSize: 12, fontWeight: 500,
-              color: activeTab === tab ? "#e8e8e8" : "#555",
-              borderBottom: `2px solid ${activeTab === tab ? "#3b82f6" : "transparent"}`,
+              padding: "10px 14px", fontSize: 12, fontWeight: 600,
+              color: activeTab === tab ? TEXT.primary : TEXT.tertiary,
+              borderBottom: `2px solid ${activeTab === tab ? accent : "transparent"}`,
               textTransform: "capitalize", transition: "color 0.1s",
               marginBottom: -1,
             }}>
@@ -526,42 +587,42 @@ function CallsScreen({ calls }: { calls: CallData[] }) {
               <EmptyRow message="No transcript recorded for this call." />
             ) : (
               <div style={{
-                background: "#0d0d0d", border: "1px solid #1a1a1a", borderRadius: 8,
+                background: "#0d0e13", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 8,
                 padding: "20px", fontFamily: "var(--font-mono)", fontSize: 12, lineHeight: 1.8,
               }}>
                 {selectedCall.transcript.map((line, i) => (
                   <div key={i} style={{ display: "flex", gap: 16, marginBottom: 12, alignItems: "flex-start" }}>
-                    <span style={{ color: "#333", width: 36, flexShrink: 0, fontSize: 11, paddingTop: 2 }}>{line.time}</span>
+                    <span style={{ color: TEXT.faint, width: 36, flexShrink: 0, fontSize: 11, paddingTop: 2 }}>{line.time}</span>
                     <span style={{
-                      fontSize: 10, fontWeight: 600, letterSpacing: "0.06em", flexShrink: 0,
+                      fontSize: 10, fontWeight: 700, letterSpacing: "0.06em", flexShrink: 0,
                       width: 40, paddingTop: 3,
                       color: line.speaker === "AI" ? "#a855f7" : "#3b82f6",
                     }}>
                       {line.speaker}
                     </span>
-                    <span style={{ color: "#aaa", flex: 1, fontFamily: "var(--font-mono)" }}>{line.text}</span>
+                    <span style={{ color: TEXT.secondary, flex: 1, fontFamily: "var(--font-mono)" }}>{line.text}</span>
                   </div>
                 ))}
               </div>
             )
           )}
           {activeTab === "overview" && (
-            <div style={{ color: "#555", fontSize: 13 }}>
-              <p>Call placed from <span style={{ fontFamily: "var(--font-mono)", color: "#888" }}>{selectedCall.phone}</span> at <span style={{ fontFamily: "var(--font-mono)", color: "#888" }}>{selectedCall.time}</span>.</p>
+            <div style={{ color: TEXT.tertiary, fontSize: 13 }}>
+              <p>Call placed from <span style={{ fontFamily: "var(--font-mono)", color: TEXT.primary }}>{selectedCall.phone}</span> at <span style={{ fontFamily: "var(--font-mono)", color: TEXT.primary }}>{selectedCall.time}</span>.</p>
               <p>Outcome: <StatusPill status={selectedCall.outcome} /></p>
             </div>
           )}
           {activeTab === "analysis" && (
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
               {[
-                { label: "AI Confidence", value: selectedCall.confidence },
+                { label: "AI Confidence", value: selectedCall.confidence, color: "#22c55e" },
               ].map((m) => (
-                <div key={m.label} style={{ background: "#111", border: "1px solid #1a1a1a", borderRadius: 6, padding: "12px 14px" }}>
+                <div key={m.label} style={{ background: "#111318", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 7, padding: "12px 14px" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
-                    <span style={{ fontSize: 12, color: "#888" }}>{m.label}</span>
-                    <span style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: "#e8e8e8" }}>{m.value}%</span>
+                    <span style={{ fontSize: 12, color: TEXT.secondary }}>{m.label}</span>
+                    <span style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: TEXT.primary, fontWeight: 600 }}>{m.value}%</span>
                   </div>
-                  <GradientBar value={m.value} max={100} />
+                  <GradientBar value={m.value} max={100} segments={[{ pct: 100, color: m.color }]} />
                 </div>
               ))}
             </div>
@@ -576,6 +637,7 @@ function CallsScreen({ calls }: { calls: CallData[] }) {
 
 function ReservationsScreen({ reservations }: { reservations: ReservationData[] }) {
   const [sortCol, setSortCol] = useState<string>("time");
+  const accent = ACCENTS.reservations;
 
   const cols = [
     { key: "time", label: "Time" }, { key: "name", label: "Guest" },
@@ -587,25 +649,25 @@ function ReservationsScreen({ reservations }: { reservations: ReservationData[] 
   return (
     <div style={{ padding: 24 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
-        <div style={{ flex: 1, display: "flex", alignItems: "center", gap: 8, background: "#111", border: "1px solid #1a1a1a", borderRadius: 6, padding: "6px 12px" }}>
-          <Icon d={Icons.search} size={13} />
-          <input placeholder="Search guests, phone…" style={{ background: "none", border: "none", outline: "none", fontSize: 13, color: "#e8e8e8", width: "100%", fontFamily: "inherit" }} />
+        <div style={{ flex: 1, display: "flex", alignItems: "center", gap: 8, background: "#111318", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 7, padding: "6px 12px" }}>
+          <span style={{ color: accent, display: "flex" }}><Icon d={Icons.search} size={13} /></span>
+          <input placeholder="Search guests, phone…" style={{ background: "none", border: "none", outline: "none", fontSize: 13, color: TEXT.primary, width: "100%", fontFamily: "inherit" }} />
         </div>
-        <button style={{ display: "flex", alignItems: "center", gap: 6, background: "#111", border: "1px solid #1a1a1a", borderRadius: 6, padding: "6px 12px", color: "#888", fontSize: 12, cursor: "pointer", fontFamily: "inherit" }}>
+        <button style={{ display: "flex", alignItems: "center", gap: 6, background: "#111318", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 7, padding: "6px 12px", color: TEXT.secondary, fontSize: 12, cursor: "pointer", fontFamily: "inherit" }}>
           <Icon d={Icons.filter} size={13} /> Filter
         </button>
       </div>
 
-      <div style={{ background: "#0d0d0d", border: "1px solid #1a1a1a", borderRadius: 8, overflow: "hidden" }}>
+      <div style={{ background: "#0d0e13", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 9, overflow: "hidden" }}>
         {/* Table header */}
-        <div style={{ display: "grid", gridTemplateColumns: "60px 1fr 130px 60px 80px 100px 1fr", borderBottom: "1px solid #1a1a1a" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "60px 1fr 130px 60px 80px 100px 1fr", borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
           {cols.map((col) => (
             <button key={col.key} onClick={() => setSortCol(col.key)} style={{
-              padding: "9px 12px", fontSize: 10, fontWeight: 600, letterSpacing: "0.07em",
-              color: sortCol === col.key ? "#888" : "#333", textTransform: "uppercase",
+              padding: "9px 12px", fontSize: 10, fontWeight: 700, letterSpacing: "0.07em",
+              color: sortCol === col.key ? accent : TEXT.faint, textTransform: "uppercase",
               background: "none", border: "none", cursor: "pointer", textAlign: "left",
               display: "flex", alignItems: "center", gap: 4, fontFamily: "inherit",
-              borderRight: "1px solid #1a1a1a",
+              borderRight: "1px solid rgba(255,255,255,0.08)",
             }}>
               {col.label}
               <Icon d={Icons.sort} size={10} />
@@ -617,19 +679,19 @@ function ReservationsScreen({ reservations }: { reservations: ReservationData[] 
         {reservations.map((res, i) => (
           <div key={res.id} style={{
             display: "grid", gridTemplateColumns: "60px 1fr 130px 60px 80px 100px 1fr",
-            borderBottom: i < reservations.length - 1 ? "1px solid #141414" : "none",
-            transition: "background 0.1s", cursor: "pointer",
+            borderBottom: i < reservations.length - 1 ? "1px solid rgba(255,255,255,0.06)" : "none",
+            transition: "background 0.12s", cursor: "pointer",
           }}
-            onMouseEnter={(e) => (e.currentTarget.style.background = "#111")}
+            onMouseEnter={(e) => (e.currentTarget.style.background = hexToRgba(accent, 0.06))}
             onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
           >
-            <div style={{ padding: "10px 12px", fontFamily: "var(--font-mono)", fontSize: 12, color: "#888", borderRight: "1px solid #141414" }}>{res.time}</div>
-            <div style={{ padding: "10px 12px", fontSize: 13, color: "#e8e8e8", fontWeight: 500, borderRight: "1px solid #141414" }}>{res.name}</div>
-            <div style={{ padding: "10px 12px", fontFamily: "var(--font-mono)", fontSize: 11, color: "#555", borderRight: "1px solid #141414" }}>{res.phone}</div>
-            <div style={{ padding: "10px 12px", fontSize: 12, color: "#888", borderRight: "1px solid #141414" }}>{res.party}</div>
-            <div style={{ padding: "10px 12px", borderRight: "1px solid #141414", display: "flex", alignItems: "center" }}><SourceDot source={res.source} /></div>
-            <div style={{ padding: "10px 12px", display: "flex", alignItems: "center", borderRight: "1px solid #141414" }}><StatusPill status={res.status} /></div>
-            <div style={{ padding: "10px 12px", fontSize: 11, color: "#555", fontStyle: res.notes ? "italic" : "normal" }}>{res.notes || "—"}</div>
+            <div style={{ padding: "10px 12px", fontFamily: "var(--font-mono)", fontSize: 12, color: TEXT.secondary, borderRight: "1px solid rgba(255,255,255,0.06)" }}>{res.time}</div>
+            <div style={{ padding: "10px 12px", fontSize: 13, color: TEXT.primary, fontWeight: 600, borderRight: "1px solid rgba(255,255,255,0.06)" }}>{res.name}</div>
+            <div style={{ padding: "10px 12px", fontFamily: "var(--font-mono)", fontSize: 11, color: TEXT.tertiary, borderRight: "1px solid rgba(255,255,255,0.06)" }}>{res.phone}</div>
+            <div style={{ padding: "10px 12px", fontSize: 12, color: TEXT.secondary, borderRight: "1px solid rgba(255,255,255,0.06)" }}>{res.party}</div>
+            <div style={{ padding: "10px 12px", borderRight: "1px solid rgba(255,255,255,0.06)", display: "flex", alignItems: "center" }}><SourceDot source={res.source} /></div>
+            <div style={{ padding: "10px 12px", display: "flex", alignItems: "center", borderRight: "1px solid rgba(255,255,255,0.06)" }}><StatusPill status={res.status} /></div>
+            <div style={{ padding: "10px 12px", fontSize: 11, color: res.notes ? "#f59e0b" : TEXT.faint, fontStyle: res.notes ? "italic" : "normal" }}>{res.notes || "—"}</div>
           </div>
         ))}
       </div>
@@ -641,53 +703,54 @@ function ReservationsScreen({ reservations }: { reservations: ReservationData[] 
 
 function Tag({ label }: { label: string }) {
   const colors: Record<string, { bg: string; color: string }> = {
-    VIP: { bg: "rgba(234,179,8,0.1)", color: "#eab308" },
-    Wine: { bg: "rgba(168,85,247,0.1)", color: "#a855f7" },
-    Alcove: { bg: "rgba(59,130,246,0.1)", color: "#3b82f6" },
-    Corporate: { bg: "rgba(59,130,246,0.08)", color: "#60a5fa" },
-    Birthday: { bg: "rgba(249,115,22,0.1)", color: "#f97316" },
+    VIP: { bg: "rgba(234,179,8,0.14)", color: "#eab308" },
+    Wine: { bg: "rgba(168,85,247,0.14)", color: "#a855f7" },
+    Alcove: { bg: "rgba(59,130,246,0.14)", color: "#3b82f6" },
+    Corporate: { bg: "rgba(59,130,246,0.1)", color: "#60a5fa" },
+    Birthday: { bg: "rgba(249,115,22,0.14)", color: "#f97316" },
   };
-  const c = colors[label] || { bg: "#1a1a1a", color: "#555" };
+  const c = colors[label] || { bg: "rgba(255,255,255,0.08)", color: TEXT.tertiary };
   return (
-    <span style={{ fontSize: 10, fontWeight: 500, color: c.color, background: c.bg, border: `1px solid ${c.color}22`, borderRadius: 3, padding: "1px 6px", letterSpacing: "0.03em" }}>
+    <span style={{ fontSize: 10, fontWeight: 600, color: c.color, background: c.bg, border: `1px solid ${c.color}33`, borderRadius: 3, padding: "1px 6px", letterSpacing: "0.03em" }}>
       {label}
     </span>
   );
 }
 
 function GuestsScreen({ guests }: { guests: GuestData[] }) {
+  const accent = ACCENTS.guests;
   return (
     <div style={{ padding: 24 }}>
       <div style={{ display: "flex", gap: 10, marginBottom: 16 }}>
-        <div style={{ flex: 1, display: "flex", alignItems: "center", gap: 8, background: "#111", border: "1px solid #1a1a1a", borderRadius: 6, padding: "6px 12px" }}>
-          <Icon d={Icons.search} size={13} />
-          <input placeholder="Search guests…" style={{ background: "none", border: "none", outline: "none", fontSize: 13, color: "#e8e8e8", width: "100%", fontFamily: "inherit" }} />
+        <div style={{ flex: 1, display: "flex", alignItems: "center", gap: 8, background: "#111318", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 7, padding: "6px 12px" }}>
+          <span style={{ color: accent, display: "flex" }}><Icon d={Icons.search} size={13} /></span>
+          <input placeholder="Search guests…" style={{ background: "none", border: "none", outline: "none", fontSize: 13, color: TEXT.primary, width: "100%", fontFamily: "inherit" }} />
         </div>
       </div>
-      <div style={{ background: "#0d0d0d", border: "1px solid #1a1a1a", borderRadius: 8, overflow: "hidden" }}>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 130px 60px 100px 50px 1fr", borderBottom: "1px solid #1a1a1a" }}>
+      <div style={{ background: "#0d0e13", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 9, overflow: "hidden" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 130px 60px 100px 50px 1fr", borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
           {["Guest", "Phone", "Visits", "Last Visit", "Deps.", "Tags"].map((h) => (
-            <div key={h} style={{ padding: "9px 12px", fontSize: 10, fontWeight: 600, letterSpacing: "0.07em", color: "#333", textTransform: "uppercase", borderRight: "1px solid #1a1a1a" }}>{h}</div>
+            <div key={h} style={{ padding: "9px 12px", fontSize: 10, fontWeight: 700, letterSpacing: "0.07em", color: TEXT.faint, textTransform: "uppercase", borderRight: "1px solid rgba(255,255,255,0.08)" }}>{h}</div>
           ))}
         </div>
         {guests.length === 0 && <EmptyRow message="No guests recorded yet." />}
         {guests.map((g, i) => (
           <div key={g.name + g.phone} style={{
             display: "grid", gridTemplateColumns: "1fr 130px 60px 100px 50px 1fr",
-            borderBottom: i < guests.length - 1 ? "1px solid #141414" : "none",
-            cursor: "pointer", transition: "background 0.1s",
+            borderBottom: i < guests.length - 1 ? "1px solid rgba(255,255,255,0.06)" : "none",
+            cursor: "pointer", transition: "background 0.12s",
           }}
-            onMouseEnter={(e) => (e.currentTarget.style.background = "#111")}
+            onMouseEnter={(e) => (e.currentTarget.style.background = hexToRgba(accent, 0.06))}
             onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
           >
-            <div style={{ padding: "10px 12px", fontSize: 13, fontWeight: 500, color: "#e8e8e8", borderRight: "1px solid #141414" }}>{g.name}</div>
-            <div style={{ padding: "10px 12px", fontFamily: "var(--font-mono)", fontSize: 11, color: "#555", borderRight: "1px solid #141414" }}>{g.phone}</div>
-            <div style={{ padding: "10px 12px", fontSize: 12, color: "#888", borderRight: "1px solid #141414" }}>{g.visits}</div>
-            <div style={{ padding: "10px 12px", fontFamily: "var(--font-mono)", fontSize: 11, color: "#555", borderRight: "1px solid #141414" }}>{g.last}</div>
-            <div style={{ padding: "10px 12px", fontSize: 12, color: "#888", borderRight: "1px solid #141414" }}>{g.total}</div>
+            <div style={{ padding: "10px 12px", fontSize: 13, fontWeight: 600, color: TEXT.primary, borderRight: "1px solid rgba(255,255,255,0.06)" }}>{g.name}</div>
+            <div style={{ padding: "10px 12px", fontFamily: "var(--font-mono)", fontSize: 11, color: TEXT.tertiary, borderRight: "1px solid rgba(255,255,255,0.06)" }}>{g.phone}</div>
+            <div style={{ padding: "10px 12px", fontSize: 12, color: TEXT.secondary, borderRight: "1px solid rgba(255,255,255,0.06)" }}>{g.visits}</div>
+            <div style={{ padding: "10px 12px", fontFamily: "var(--font-mono)", fontSize: 11, color: TEXT.tertiary, borderRight: "1px solid rgba(255,255,255,0.06)" }}>{g.last}</div>
+            <div style={{ padding: "10px 12px", fontSize: 12, color: TEXT.secondary, borderRight: "1px solid rgba(255,255,255,0.06)" }}>{g.total}</div>
             <div style={{ padding: "10px 12px", display: "flex", gap: 4, flexWrap: "wrap", alignItems: "center" }}>
               {g.tags.map((t) => <Tag key={t} label={t} />)}
-              {g.tags.length === 0 && <span style={{ fontSize: 11, color: "#333" }}>—</span>}
+              {g.tags.length === 0 && <span style={{ fontSize: 11, color: TEXT.faint }}>—</span>}
             </div>
           </div>
         ))}
@@ -699,39 +762,49 @@ function GuestsScreen({ guests }: { guests: GuestData[] }) {
 // ── Integrations Screen ────────────────────────────────────────────────────────
 
 function IntegrationsScreen({ integrations }: { integrations: IntegrationData[] }) {
+  const statusColor: Record<string, string> = {
+    connected: "#22c55e",
+    error: "#ef4444",
+    disconnected: TEXT.faint,
+  };
   return (
     <div style={{ padding: 24, display: "flex", flexDirection: "column", gap: 12 }}>
-      <div style={{ fontSize: 13, fontWeight: 500, color: "#e8e8e8", marginBottom: 4 }}>Connected services</div>
+      <div style={{ fontSize: 13, fontWeight: 600, color: TEXT.primary, marginBottom: 4 }}>Connected services</div>
       {integrations.length === 0 && <EmptyRow message="No integrations configured yet." />}
-      {integrations.map((intg) => (
-        <div key={intg.name} style={{
-          background: "#111", border: "1px solid #1a1a1a", borderRadius: 8,
-          padding: "14px 18px", display: "flex", alignItems: "center", gap: 14,
-        }}>
-          <div style={{
-            width: 36, height: 36, borderRadius: 6, background: "#161616",
-            border: "1px solid #222", display: "flex", alignItems: "center", justifyContent: "center",
-            fontSize: 12, fontWeight: 700, color: "#888", letterSpacing: "-0.02em",
-            flexShrink: 0,
+      {integrations.map((intg) => {
+        const sc = statusColor[intg.status] ?? TEXT.faint;
+        return (
+          <div key={intg.name} style={{
+            position: "relative", overflow: "hidden",
+            background: "#111318", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 9,
+            padding: "14px 18px 14px 21px", display: "flex", alignItems: "center", gap: 14,
           }}>
-            {intg.name.slice(0, 2).toUpperCase()}
+            <div style={{ position: "absolute", top: 0, bottom: 0, left: 0, width: 3, background: sc }} />
+            <div style={{
+              width: 36, height: 36, borderRadius: 7, background: hexToRgba(sc, 0.14),
+              border: `1px solid ${hexToRgba(sc, 0.3)}`, display: "flex", alignItems: "center", justifyContent: "center",
+              fontSize: 12, fontWeight: 700, color: sc, letterSpacing: "-0.02em",
+              flexShrink: 0,
+            }}>
+              {intg.name.slice(0, 2).toUpperCase()}
+            </div>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 13, fontWeight: 600, color: TEXT.primary }}>{intg.name}</div>
+              <div style={{ fontSize: 12, color: TEXT.tertiary, marginTop: 2 }}>{intg.desc}</div>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+              <Dot color={intg.status === "connected" ? "green" : intg.status === "error" ? "red" : "gray"} />
+              <span style={{ fontSize: 12, color: TEXT.secondary, textTransform: "capitalize" }}>{intg.status}</span>
+            </div>
+            <button style={{
+              background: hexToRgba(sc, 0.12), border: `1px solid ${hexToRgba(sc, 0.3)}`, borderRadius: 6,
+              padding: "5px 12px", fontSize: 12, color: sc, cursor: "pointer", fontFamily: "inherit", fontWeight: 600,
+            }}>
+              {intg.status === "connected" ? "Configure" : intg.status === "error" ? "Reconnect" : "Connect"}
+            </button>
           </div>
-          <div style={{ flex: 1 }}>
-            <div style={{ fontSize: 13, fontWeight: 500, color: "#e8e8e8" }}>{intg.name}</div>
-            <div style={{ fontSize: 12, color: "#555", marginTop: 2 }}>{intg.desc}</div>
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <Dot color={intg.status === "connected" ? "green" : intg.status === "error" ? "red" : "gray"} />
-            <span style={{ fontSize: 12, color: "#555", textTransform: "capitalize" }}>{intg.status}</span>
-          </div>
-          <button style={{
-            background: "#161616", border: "1px solid #222", borderRadius: 5,
-            padding: "5px 12px", fontSize: 12, color: "#888", cursor: "pointer", fontFamily: "inherit",
-          }}>
-            {intg.status === "connected" ? "Configure" : intg.status === "error" ? "Reconnect" : "Connect"}
-          </button>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
@@ -762,6 +835,7 @@ function AIConfigScreen({
   const [mode, setMode] = useState(aiConfig.mode);
   const [prompt, setPrompt] = useState(aiConfig.systemPrompt);
   const [edited, setEdited] = useState(false);
+  const accent = ACCENTS["ai-config"];
 
   useEffect(() => {
     if (state && "success" in state && state.success) {
@@ -769,50 +843,55 @@ function AIConfigScreen({
     }
   }, [state]);
 
+  const modelRow: { label: string; value: string; color: string; mono?: boolean }[] = [
+    { label: "Transcriber", value: aiConfig.transcriber, color: "#22c55e" },
+    { label: "Language Model", value: aiConfig.languageModel, color: "#3b82f6" },
+    { label: "Voice", value: aiConfig.voice, color: "#a855f7" },
+    { label: "Phone Number", value: aiConfig.phoneNumber, color: "#f97316", mono: true },
+  ];
+
   return (
     <div style={{ padding: 24, display: "flex", flexDirection: "column", gap: 20 }}>
       {/* Mode presets */}
       <div>
-        <div style={{ fontSize: 11, fontWeight: 600, color: "#444", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 10 }}>Response Mode</div>
-        <div style={{ display: "flex", gap: 2, background: "#111", border: "1px solid #1a1a1a", borderRadius: 8, padding: 4, width: "fit-content" }}>
-          {presetModes.map((m) => (
-            <button key={m.id} onClick={() => setMode(m.id as AIConfigData["mode"])} style={{
-              background: mode === m.id ? "#1e1e1e" : "transparent",
-              border: mode === m.id ? "1px solid #2a2a2a" : "1px solid transparent",
-              borderRadius: 6, padding: "8px 18px", cursor: "pointer", fontFamily: "inherit",
-              transition: "all 0.15s",
-            }}>
-              <div style={{ fontSize: 12, fontWeight: 500, color: mode === m.id ? "#e8e8e8" : "#555" }}>{m.label}</div>
-              <div style={{ fontSize: 10, color: mode === m.id ? "#555" : "#333", fontFamily: "var(--font-mono)", marginTop: 2 }}>{m.desc}</div>
-            </button>
-          ))}
+        <div style={{ fontSize: 11, fontWeight: 700, color: accent, letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 10 }}>Response Mode</div>
+        <div style={{ display: "flex", gap: 6, background: "#111318", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 9, padding: 5, width: "fit-content" }}>
+          {presetModes.map((m) => {
+            const isSelected = mode === m.id;
+            return (
+              <button key={m.id} onClick={() => setMode(m.id as AIConfigData["mode"])} style={{
+                background: isSelected ? hexToRgba("#22c55e", 0.16) : "transparent",
+                border: isSelected ? "1px solid rgba(34,197,94,0.5)" : "1px solid transparent",
+                borderRadius: 7, padding: "8px 18px", cursor: "pointer", fontFamily: "inherit",
+                transition: "all 0.15s",
+              }}>
+                <div style={{ fontSize: 12, fontWeight: 600, color: isSelected ? "#22c55e" : TEXT.secondary }}>{m.label}</div>
+                <div style={{ fontSize: 10, color: isSelected ? "rgba(34,197,94,0.75)" : TEXT.faint, fontFamily: "var(--font-mono)", marginTop: 2 }}>{m.desc}</div>
+              </button>
+            );
+          })}
         </div>
       </div>
 
       {/* AI model config row */}
       <div style={{ display: "flex", gap: 12 }}>
-        {[
-          { label: "Transcriber", value: aiConfig.transcriber, dot: "green" },
-          { label: "Language Model", value: aiConfig.languageModel, dot: "blue" },
-          { label: "Voice", value: aiConfig.voice, dot: "purple" },
-          { label: "Phone Number", value: aiConfig.phoneNumber, dot: "orange", mono: true },
-        ].map((row) => (
+        {modelRow.map((row) => (
           <div key={row.label} style={{
-            flex: 1, background: "#111", border: "1px solid #1a1a1a", borderRadius: 7,
+            position: "relative", overflow: "hidden",
+            flex: 1, background: "#111318", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 8,
             padding: "10px 14px",
           }}>
-            <div style={{ fontSize: 10, color: "#444", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 6 }}>{row.label}</div>
-            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              <Dot color={row.dot} />
-              <span style={{ fontSize: 12, color: "#ccc", fontFamily: row.mono ? "var(--font-mono)" : "inherit" }}>{row.value}</span>
-            </div>
+            <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 2, background: row.color }} />
+            <div style={{ fontSize: 10, color: row.color, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 6 }}>{row.label}</div>
+            <div style={{ fontSize: 12, color: TEXT.primary, fontFamily: row.mono ? "var(--font-mono)" : "inherit", fontWeight: 500 }}>{row.value}</div>
           </div>
         ))}
       </div>
 
       {/* Deposit / no-show settings */}
-      <div style={{ background: "#111", border: "1px solid #1a1a1a", borderRadius: 8, padding: 18 }}>
-        <div style={{ fontSize: 13, fontWeight: 500, color: "#e8e8e8", marginBottom: 14 }}>Deposit &amp; No-Show Policy</div>
+      <div style={{ position: "relative", overflow: "hidden", background: "#111318", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 9, padding: 18 }}>
+        <div style={{ position: "absolute", top: 0, bottom: 0, left: 0, width: 3, background: accent }} />
+        <div style={{ fontSize: 13, fontWeight: 600, color: TEXT.primary, marginBottom: 14 }}>Deposit &amp; No-Show Policy</div>
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           {[
             { label: "Deposit per person (parties 6+)", value: `$${aiConfig.depositPerPerson.toFixed(2)}` },
@@ -820,14 +899,14 @@ function AIConfigScreen({
             { label: "Call-forward on missed call", value: aiConfig.callForwardNumber },
           ].map((field) => (
             <div key={field.label} style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-              <label style={{ fontSize: 14, color: "#999" }}>{field.label}</label>
+              <label style={{ fontSize: 14, color: TEXT.secondary }}>{field.label}</label>
               <input defaultValue={field.value} style={{
-                background: "#161616", border: "1px solid #222", borderRadius: 6,
-                padding: "8px 12px", fontSize: 13, color: "#e8e8e8", fontFamily: "inherit",
+                background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 6,
+                padding: "8px 12px", fontSize: 13, color: TEXT.primary, fontFamily: "inherit",
                 outline: "none", width: 220,
               }}
-                onFocus={(e) => { e.target.style.borderColor = "#3b82f6"; }}
-                onBlur={(e) => { e.target.style.borderColor = "#222"; }}
+                onFocus={(e) => { e.target.style.borderColor = accent; }}
+                onBlur={(e) => { e.target.style.borderColor = "rgba(255,255,255,0.1)"; }}
               />
             </div>
           ))}
@@ -840,21 +919,21 @@ function AIConfigScreen({
         <input type="hidden" name="systemPrompt" value={prompt} />
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <div style={{ fontSize: 13, fontWeight: 500, color: "#e8e8e8" }}>System Prompt</div>
-            {edited && <span style={{ fontSize: 10, color: "#f97316", background: "rgba(249,115,22,0.1)", border: "1px solid rgba(249,115,22,0.2)", borderRadius: 3, padding: "1px 6px" }}>Unsaved</span>}
+            <div style={{ fontSize: 13, fontWeight: 600, color: TEXT.primary }}>System Prompt</div>
+            {edited && <span style={{ fontSize: 10, color: "#f97316", background: "rgba(249,115,22,0.14)", border: "1px solid rgba(249,115,22,0.3)", borderRadius: 3, padding: "1px 6px" }}>Unsaved</span>}
             {state && "error" in state && state.error && (
               <span style={{ fontSize: 10, color: "#ef4444" }}>{state.error}</span>
             )}
           </div>
           <div style={{ display: "flex", gap: 6 }}>
             <button type="button" onClick={() => { setPrompt(aiConfig.systemPrompt); setEdited(false); }} style={{
-              background: "#161616", border: "1px solid #222", borderRadius: 5,
-              padding: "5px 12px", fontSize: 12, color: "#888", cursor: "pointer", fontFamily: "inherit",
+              background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 6,
+              padding: "5px 12px", fontSize: 12, color: TEXT.secondary, cursor: "pointer", fontFamily: "inherit",
             }}>Reset</button>
             {edited && (
               <button type="submit" disabled={pending} style={{
-                background: "rgba(34,197,94,0.1)", border: "1px solid rgba(34,197,94,0.3)", borderRadius: 5,
-                padding: "5px 12px", fontSize: 12, color: "#22c55e", cursor: "pointer", fontFamily: "inherit",
+                background: "rgba(34,197,94,0.14)", border: "1px solid rgba(34,197,94,0.4)", borderRadius: 6,
+                padding: "5px 12px", fontSize: 12, color: "#22c55e", cursor: "pointer", fontFamily: "inherit", fontWeight: 600,
                 opacity: pending ? 0.6 : 1,
               }}>{pending ? "Saving…" : "Save"}</button>
             )}
@@ -864,13 +943,13 @@ function AIConfigScreen({
           value={prompt}
           onChange={(e) => { setPrompt(e.target.value); setEdited(true); }}
           style={{
-            width: "100%", height: 360, background: "#0d0d0d",
-            border: "1px solid #1a1a1a", borderRadius: 8, padding: "16px 18px",
-            fontFamily: "var(--font-mono)", fontSize: 12, color: "#aaa",
+            width: "100%", height: 360, background: "#0d0e13",
+            border: "1px solid rgba(255,255,255,0.08)", borderRadius: 9, padding: "16px 18px",
+            fontFamily: "var(--font-mono)", fontSize: 12, color: TEXT.secondary,
             lineHeight: 1.7, outline: "none", resize: "vertical",
           }}
-          onFocus={(e) => { e.target.style.borderColor = "#2a2a2a"; }}
-          onBlur={(e) => { e.target.style.borderColor = "#1a1a1a"; }}
+          onFocus={(e) => { e.target.style.borderColor = accent; }}
+          onBlur={(e) => { e.target.style.borderColor = "rgba(255,255,255,0.08)"; }}
         />
       </form>
     </div>
@@ -928,7 +1007,7 @@ export default function Dashboard({
         onSignOut={onSignOut}
       />
       <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
-        <TopBar screenLabel={screenLabels[screen]} />
+        <TopBar screenLabel={screenLabels[screen]} accent={ACCENTS[screen]} />
         <main style={{ flex: 1, overflowY: "auto" }}>
           {renderScreen()}
         </main>
