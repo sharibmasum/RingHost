@@ -47,10 +47,10 @@ type Screen = "overview" | "reservations" | "calls" | "guests" | "integrations" 
 // background, so all text tone comes from this scale instead of hex greys.
 
 const TEXT = {
-  primary: "#f6f6f8",
-  secondary: "rgba(246,246,248,0.72)",
-  tertiary: "rgba(246,246,248,0.52)",
-  faint: "rgba(246,246,248,0.36)",
+  primary: "#ffffff",
+  secondary: "rgba(255,255,255,0.88)",
+  tertiary: "rgba(255,255,255,0.7)",
+  faint: "rgba(255,255,255,0.55)",
 };
 
 const ACCENTS: Record<Screen, string> = {
@@ -93,16 +93,16 @@ function StatusPill({ status }: { status: string }) {
     confirmed: { label: "Confirmed", color: "#22c55e", bg: "rgba(34,197,94,0.12)" },
     seated: { label: "Seated", color: "#3b82f6", bg: "rgba(59,130,246,0.12)" },
     "no-show": { label: "No-show", color: "#ef4444", bg: "rgba(239,68,68,0.12)" },
-    cancelled: { label: "Cancelled", color: TEXT.tertiary, bg: "rgba(246,246,248,0.08)" },
+    cancelled: { label: "Cancelled", color: TEXT.tertiary, bg: "rgba(255,255,255,0.1)" },
     "reservation-made": { label: "Reservation", color: "#22c55e", bg: "rgba(34,197,94,0.12)" },
     inquiry: { label: "Inquiry", color: "#3b82f6", bg: "rgba(59,130,246,0.12)" },
     cancellation: { label: "Cancelled", color: "#f97316", bg: "rgba(249,115,22,0.12)" },
-    "no-answer": { label: "No Answer", color: TEXT.tertiary, bg: "rgba(246,246,248,0.08)" },
+    "no-answer": { label: "No Answer", color: TEXT.tertiary, bg: "rgba(255,255,255,0.1)" },
     connected: { label: "Connected", color: "#22c55e", bg: "rgba(34,197,94,0.12)" },
-    disconnected: { label: "Disconnected", color: TEXT.tertiary, bg: "rgba(246,246,248,0.08)" },
+    disconnected: { label: "Disconnected", color: TEXT.tertiary, bg: "rgba(255,255,255,0.1)" },
     error: { label: "Error", color: "#ef4444", bg: "rgba(239,68,68,0.12)" },
   };
-  const s = map[status] || { label: status, color: TEXT.secondary, bg: "rgba(246,246,248,0.08)" };
+  const s = map[status] || { label: status, color: TEXT.secondary, bg: "rgba(255,255,255,0.1)" };
   return (
     <span style={{
       fontSize: 11, fontWeight: 600, letterSpacing: "0.02em",
@@ -266,7 +266,7 @@ function Sidebar({
         {navGroups.map((group) => (
           <div key={group.label} style={{ marginBottom: 20 }}>
             <div style={{
-              fontSize: 10, fontWeight: 700, color: "rgba(246,246,248,0.3)", letterSpacing: "0.1em",
+              fontSize: 10, fontWeight: 700, color: "rgba(255,255,255,0.5)", letterSpacing: "0.1em",
               padding: "4px 8px 6px", textTransform: "uppercase",
             }}>
               {group.label}
